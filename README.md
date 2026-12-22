@@ -4,6 +4,9 @@ A responsive WhatsApp-inspired chat assistant built using HTML, CSS and JavaScri
 
 ## Live Demo
 [Click here to view the live website](https://aasthachaudhary1.github.io/WhatsApp-Style-Chat-Assistant/chatbot.html)
+## Screenshot
+
+![Chat Assistant Screenshot](chatbot-screenshot.png)
 
 ## Features
 - Send and receive chat messages
