@@ -25,5 +25,5 @@ A responsive WhatsApp-inspired chat assistant built using HTML, CSS and JavaScri
 3. Open `chatbot.html` using Live Server.
 
 ## Project Type
-Beginner Frontend Development Project
+Beginner Frontend Development Project.
 
