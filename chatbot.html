@@ -1,0 +1,410 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Assistant</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #d9dbd5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .chat {
+            width: 420px;
+            height: 650px;
+            max-width: 100%;
+            background: #efeae2;
+            display: flex;
+            flex-direction: column;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        header {
+            background: #075e54;
+            color: white;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            background: #ddd;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 22px;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-info p {
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        header button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        #chatArea {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .message-wrap {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 14px;
+        }
+
+        .message-wrap.user {
+            align-items: flex-end;
+        }
+
+        .sender {
+            font-size: 11px;
+            margin-bottom: 3px;
+            font-weight: bold;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            overflow-wrap: anywhere;
+        }
+
+        .user .message {
+            background: #d9fdd3;
+        }
+
+        .time {
+            font-size: 10px;
+            color: gray;
+            margin-left: 8px;
+        }
+
+        #typing {
+            display: none;
+            padding: 8px;
+            font-size: 12px;
+            color: gray;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 7px;
+            padding: 8px;
+            background: #f0f2f5;
+            align-items: center;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: none;
+            outline: none;
+            border-radius: 20px;
+        }
+
+        .action {
+            width: 42px;
+            height: 42px;
+            border: none;
+            border-radius: 50%;
+            background: #075e54;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        #cameraBox {
+            display: none;
+            padding: 8px;
+            background: #202c33;
+            text-align: center;
+        }
+
+        video {
+            width: 100%;
+            max-height: 180px;
+        }
+
+        @media(max-width: 500px) {
+            .chat {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="chat">
+
+        <header>
+            <div class="avatar">🤖</div>
+
+            <div class="user-info">
+                <strong>Chat Assistant</strong>
+                <p id="status">online</p>
+            </div>
+
+            <button onclick="voiceCall()">📞</button>
+            <button onclick="openCamera()">📹</button>
+        </header>
+
+        <div id="cameraBox">
+            <video id="camera" autoplay playsinline></video>
+            <button onclick="closeCamera()">Close Camera</button>
+        </div>
+
+        <div id="chatArea">
+            <div class="message-wrap bot">
+                <span class="sender">Your Friend</span>
+                <div class="message">
+                    Hello! How can I help you?
+                </div>
+            </div>
+        </div>
+
+        <p id="typing">Your Friend is typing...</p>
+
+        <div class="input-area">
+
+            <button class="action" onclick="openCamera()">📷</button>
+
+            <input
+                type="text"
+                id="userInput"
+                placeholder="Type a message..."
+            >
+
+            <button
+                class="action"
+                id="recordButton"
+                onclick="toggleRecording()"
+            >🎤</button>
+
+            <button class="action" onclick="sendMessage()">➤</button>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        const chatArea = document.getElementById("chatArea");
+        const input = document.getElementById("userInput");
+
+        // Predefined chatbot replies
+
+        const replies = {
+            hello: "Hello! Nice to chat with you.",
+            hi: "Hello! Nice to chat with you.",
+            name: "I am your Chat Assistant.",
+            help: "How can I help you?",
+            bye: "Goodbye! Have a nice day.",
+            "how are you": "I am fine! How are you?"
+        };
+
+        // Get chatbot reply
+
+        function getReply(message) {
+            message = message.toLowerCase();
+
+            for (let key in replies) {
+                if (message.includes(key)) {
+                    return replies[key];
+                }
+            }
+
+            return "Sorry, I don't understand.";
+        }
+
+        // Display messages
+
+        function addMessage(message, sender) {
+            const wrap = document.createElement("div");
+            wrap.className = "message-wrap " + sender;
+
+            const name = document.createElement("span");
+            name.className = "sender";
+            name.textContent = sender === "user" ? "You" : "Your Friend";
+
+            const bubble = document.createElement("div");
+            bubble.className = "message";
+            bubble.textContent = message;
+
+            const time = document.createElement("span");
+            time.className = "time";
+            time.textContent = new Date().toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+
+            bubble.append(time);
+            wrap.append(name, bubble);
+            chatArea.append(wrap);
+
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // Send message
+
+        function sendMessage() {
+            const message = input.value.trim();
+
+            if (message === "") return;
+
+            addMessage(message, "user");
+            input.value = "";
+
+            document.getElementById("typing").style.display = "block";
+            document.getElementById("status").textContent = "typing...";
+
+            setTimeout(() => {
+                document.getElementById("typing").style.display = "none";
+                document.getElementById("status").textContent = "online";
+
+                addMessage(getReply(message), "bot");
+            }, 1000);
+        }
+
+        // Send message using Enter key
+
+        input.addEventListener("keydown", function(event) {
+            if (event.key === "Enter") sendMessage();
+        });
+
+        // Camera functionality
+
+        let cameraStream;
+
+        async function openCamera() {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: true
+                });
+
+                document.getElementById("camera").srcObject = cameraStream;
+                document.getElementById("cameraBox").style.display = "block";
+
+            } catch (error) {
+                alert("Camera permission required.");
+            }
+        }
+
+        function closeCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+            }
+
+            document.getElementById("camera").srcObject = null;
+            document.getElementById("cameraBox").style.display = "none";
+        }
+
+        // Voice call option
+
+        function voiceCall() {
+            alert("Voice call selected.");
+        }
+
+        // Voice recording
+
+        let recorder;
+        let audioStream;
+        let audioChunks = [];
+
+        async function toggleRecording() {
+            const button = document.getElementById("recordButton");
+
+            if (!recorder || recorder.state === "inactive") {
+                try {
+                    audioStream = await navigator.mediaDevices.getUserMedia({
+                        audio: true
+                    });
+
+                    recorder = new MediaRecorder(audioStream);
+                    audioChunks = [];
+
+                    recorder.ondataavailable = event => {
+                        audioChunks.push(event.data);
+                    };
+
+                    recorder.onstop = () => {
+                        const audio = document.createElement("audio");
+                        audio.controls = true;
+
+                        audio.src = URL.createObjectURL(
+                            new Blob(audioChunks, { type: "audio/webm" })
+                        );
+
+                        addVoiceMessage(audio);
+                        audioStream.getTracks().forEach(track => track.stop());
+                    };
+
+                    recorder.start();
+                    button.textContent = "⏹";
+
+                } catch (error) {
+                    alert("Microphone permission required.");
+                }
+
+            } else {
+                recorder.stop();
+                button.textContent = "🎤";
+            }
+        }
+
+        // Display voice message
+
+        function addVoiceMessage(audio) {
+            const wrap = document.createElement("div");
+            wrap.className = "message-wrap user";
+
+            const name = document.createElement("span");
+            name.className = "sender";
+            name.textContent = "You";
+
+            const bubble = document.createElement("div");
+            bubble.className = "message";
+            bubble.append(audio);
+
+            wrap.append(name, bubble);
+            chatArea.append(wrap);
+        }
+
+    </script>
+
+</body>
+</html>
